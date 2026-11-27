@@ -2,11 +2,11 @@
 
 ## [ OVERVIEW ]
 
-Provides on-demand network, kernel, process, radio, connection-monitoring and file-handling tools. Each reports its own evidence rather than one universal session score.
+Provides on-demand network, kernel, process, radio, connection-monitoring, link-inspection and file-handling tools. Each reports its own evidence rather than one universal session score.
 
 ## [ STARTUP ]
 
-All six menu entries open shared GTK windows in the selected edition, with the active session mode in the header. Terminal commands remain available: `ph4ntxm-opsec-net`, `ph4ntxm-opsec-kernel`, `ph4ntxm-opsec-proc`, `ph4ntxm-opsec-radio`, `ph4ntxm-opsec-connwatch` and `ph4-shred`.
+The six shared GTK tools open windows in the selected edition, with the active session mode in the header. Terminal commands remain available: `ph4ntxm-opsec-net`, `ph4ntxm-opsec-kernel`, `ph4ntxm-opsec-proc`, `ph4ntxm-opsec-radio`, `ph4ntxm-opsec-connwatch` and `ph4-shred`. Links opens with `ph4ntxm-opsec-links`.
 
 Inspection runs in the background. Check Again refreshes the snapshot. Copy Report copies it. Missing evidence is shown separately from findings. Available remediation requires explicit selection and confirmation.
 
@@ -30,6 +30,8 @@ Its terminal viewer refreshes every second and shows the top 15 sources. GTK ref
 
 Shredder lets you mark/unmark files or folders and select one to seven overwrite passes. Execution requires final confirmation of paths and passes, reports progress/results and prevents window closure during the job. CLI marking/listing stays separate from `ph4-shred s` execution. Overwrite is best effort: copy-on-write, snapshots and flash remapping may retain other copies.
 
+Links inspects URL components, hostname representations and embedded targets offline. Analyze Online traces HTTP redirects and shows response codes, TLS verification and the final URL. Linux and Windows use system networking. Lone Wolf uses Tor. Analysis supports cancellation and Copy Report.
+
 ## [ CHECKS ]
 
 Read individual findings and unavailable evidence behind scores. For ConnWatch, compare service state and timestamps: statistics update on qualifying traffic, so quiet periods can leave saved rows visible.
@@ -42,4 +44,5 @@ Recheck after remediation. These tools complement Boot Pilot and Health. They ne
 [ph4ntxm-opsec-ui](../../../config/includes.chroot/opt/ph4ntxm/ph4ntxm-opsec-ui/)\
 [ph4ntxm-opsec-connwatch-gtk](../../../config/includes.chroot/usr/local/bin/ph4ntxm-opsec-connwatch-gtk)\
 [ph4ntxm-opsec-connwatch.sh](../../../config/includes.chroot/usr/local/sbin/ph4ntxm-opsec-connwatch.sh)\
-[ph4ntxm-opsec-connwatch](../../../config/includes.chroot/usr/local/bin/ph4ntxm-opsec-connwatch)
+[ph4ntxm-opsec-connwatch](../../../config/includes.chroot/usr/local/bin/ph4ntxm-opsec-connwatch)\
+[ph4ntxm-opsec-links](../../../config/includes.chroot/usr/local/bin/ph4ntxm-opsec-links)

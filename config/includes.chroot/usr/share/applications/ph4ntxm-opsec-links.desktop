@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=PH4NTXM OpSec Links
+Comment=Inspect URL structure and analyze HTTP redirects in the active PH4NTXM mode
+Exec=/usr/local/bin/ph4ntxm-opsec-links
+Icon=ph4ntxm-opsec-links
+Terminal=false
+Categories=System;Security;X-PH4NTXMOpSecSuite;
+StartupNotify=false
+StartupWMClass=ph4ntxm-opsec-links

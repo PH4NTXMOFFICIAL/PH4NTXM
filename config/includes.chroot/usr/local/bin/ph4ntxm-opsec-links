@@ -1,0 +1,319 @@
+#!/usr/bin/python3 -I
+# Copyright (C) PH4NTXM
+# Licensed under the GNU General Public License v3.0.
+
+import argparse
+import importlib
+from pathlib import Path
+import signal
+import sys
+import threading
+
+BACKEND_DIR = "/usr/local/lib/ph4ntxm-opsec-links"
+CSS_FILE = "/usr/share/ph4ntxm/ph4ntxm-ui.css"
+MAX_INPUT = 16384
+
+
+def load_backend():
+    sys.dont_write_bytecode = True
+    sys.path.insert(0, BACKEND_DIR)
+    backend = importlib.import_module("inspector")
+    backend.online = importlib.import_module("online")
+    return backend
+
+
+def create_window(backend):
+    import gi
+    gi.require_version("Gtk", "3.0")
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk, GLib, Gtk, Pango
+
+    def styled(widget, name):
+        widget.get_style_context().add_class(name)
+        return widget
+
+    def label(text, style=None):
+        widget = Gtk.Label(label=text, xalign=0)
+        widget.set_line_wrap(True)
+        widget.set_line_wrap_mode(Pango.WrapMode.WORD_CHAR)
+        widget.set_max_width_chars(85)
+        return styled(widget, style) if style else widget
+
+    class InspectorWindow(Gtk.Window):
+        def __init__(self):
+            super().__init__(title="PH4NTXM OpSec Links")
+            width, height = 900, 650
+            display = Gdk.Display.get_default()
+            monitor = (display.get_primary_monitor() or display.get_monitor(0)) if display else None
+            if monitor:
+                area = monitor.get_workarea()
+                width = min(width, max(480, area.width - 40))
+                height = min(height, max(360, area.height - 40))
+            self.set_default_size(width, height)
+            self.set_size_request(min(640, width), min(420, height))
+            self.set_position(Gtk.WindowPosition.CENTER)
+            self.set_icon_name("ph4ntxm-opsec-links")
+            self.set_wmclass("ph4ntxm-opsec-links", "PH4NTXM OpSec Links")
+            if Path(CSS_FILE).is_file():
+                provider = Gtk.CssProvider()
+                provider.load_from_path(CSS_FILE)
+                Gtk.StyleContext.add_provider_for_screen(self.get_screen(), provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            settings = Gtk.Settings.get_default()
+            if settings:
+                settings.set_property("gtk-recent-files-enabled", False)
+            styled(self, "ph4ntxm-window")
+            self.result = None
+            self.generation = 0
+            self.closed = False
+            self.cancel_event = None
+            self.build()
+            self.connect("destroy", self.on_destroy)
+            self.connect("key-press-event", self.on_key)
+            self.invalidate()
+
+        def button(self, text, callback):
+            button = Gtk.Button(label=text)
+            button.connect("clicked", callback)
+            return button
+
+        def text_area(self, editable=False):
+            view = Gtk.TextView()
+            view.set_editable(editable)
+            view.set_cursor_visible(editable)
+            view.set_monospace(True)
+            view.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            view.set_left_margin(10)
+            view.set_right_margin(10)
+            view.set_top_margin(8)
+            view.set_bottom_margin(8)
+            view.set_direction(Gtk.TextDirection.LTR)
+            scroller = Gtk.ScrolledWindow()
+            scroller.set_policy(Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC)
+            scroller.add(view)
+            return view, scroller
+
+        def build(self):
+            root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.add(root)
+            header = styled(Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5), "top-panel")
+            header.pack_start(label("PH4NTXM OpSec Links", "title"), False, False, 0)
+            header.pack_start(label("Inspect URL structure · Trace HTTP redirects in the active mode", "subtitle"), False, False, 0)
+            root.pack_start(header, False, False, 0)
+            content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            content.set_border_width(16)
+            root.pack_start(content, True, True, 0)
+            content.pack_start(label("Inspect is offline. Analyze Online contacts the site using the active mode, including its URL parameters."), False, False, 0)
+            self.input, input_box = self.text_area(True)
+            input_box.set_min_content_height(80)
+            input_box.set_max_content_height(120)
+            content.pack_start(input_box, False, True, 0)
+            self.input.get_buffer().connect("insert-text", self.on_insert)
+            self.input.get_buffer().connect("changed", lambda *_: self.invalidate())
+            actions = Gtk.Box(spacing=8)
+            self.paste_button = self.button("Paste", self.on_paste)
+            self.inspect_button = self.button("Inspect", self.on_inspect)
+            self.inspect_button.set_tooltip_text("Inspect the current URL (Ctrl+Enter)")
+            self.clear_button = self.button("Clear", self.on_clear)
+            self.online_button = self.button("Analyze Online", self.on_online)
+            self.cancel_button = self.button("Cancel", self.on_cancel)
+            self.cancel_button.set_sensitive(False)
+            for button in (self.paste_button, self.inspect_button, self.online_button, self.cancel_button, self.clear_button):
+                actions.pack_start(button, False, False, 0)
+            content.pack_start(actions, False, False, 0)
+            self.status = label("Ready. Analysis stays in this window.", "subtitle")
+            content.pack_start(self.status, False, False, 0)
+            self.tabs = Gtk.Notebook()
+            self.output = {}
+            for name in ("URL Details", "Findings", "Embedded URLs", "Online Results"):
+                view, scroller = self.text_area()
+                self.output[name] = view.get_buffer()
+                self.tabs.append_page(scroller, Gtk.Label(label=name))
+            content.pack_start(self.tabs, True, True, 0)
+            content.pack_start(label("Inspect URL structure, trace HTTP redirects and review server responses in the active PH4NTXM mode."), False, False, 0)
+            footer = Gtk.Box(spacing=8)
+            self.copy_original = self.button("Copy Original URL", self.on_copy_original)
+            self.copy_report = self.button("Copy Report", self.on_copy_report)
+            footer.pack_start(self.copy_original, False, False, 0)
+            footer.pack_start(self.copy_report, False, False, 0)
+            footer.pack_end(self.button("Close", lambda *_: self.destroy()), False, False, 0)
+            content.pack_start(footer, False, False, 0)
+
+        def input_text(self):
+            buffer = self.input.get_buffer()
+            return buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True)
+
+        def on_insert(self, buffer, position, text, length):
+            if buffer.get_char_count() + len(text) > MAX_INPUT:
+                buffer.stop_emission_by_name("insert-text")
+                self.status.set_text("URL exceeds 16,384 characters. Nothing was truncated or inspected.")
+
+        def invalidate(self):
+            if self.cancel_event is not None:
+                self.cancel_event.set()
+                self.cancel_event = None
+            self.cancel_button.set_sensitive(False)
+            self.online_button.set_sensitive(bool(self.input_text()))
+            self.generation += 1
+            self.result = None
+            for buffer in self.output.values():
+                buffer.set_text("")
+            self.copy_original.set_sensitive(False)
+            self.copy_report.set_sensitive(False)
+            self.inspect_button.set_sensitive(bool(self.input_text()))
+            self.status.set_text("Ready. Analysis stays in this window.")
+
+        def on_paste(self, *_):
+            self.on_cancel()
+            self.generation += 1
+            generation = self.generation
+            def received(clipboard, text, data):
+                if self.closed or generation != self.generation:
+                    return
+                if text is None:
+                    self.status.set_text("No text is available on the clipboard.")
+                elif "\x00" in text:
+                    self.status.set_text("Clipboard text contains a NUL character and cannot be pasted unchanged.")
+                elif len(text) > MAX_INPUT:
+                    self.status.set_text("Clipboard text exceeds 16,384 characters. Nothing was pasted.")
+                else:
+                    self.input.get_buffer().set_text(text)
+                    self.input.grab_focus()
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).request_text(received, None)
+
+        def render_pairs(self, pairs):
+            return "\n\n".join(backend.display_text(name) + "\n" + "\n".join(backend.display_text(line) for line in value.split("\n")) for name, value in pairs)
+
+        def on_inspect(self, *_):
+            raw = self.input_text()
+            self.invalidate()
+            try:
+                result = backend.inspect_url(raw)
+            except ValueError as error:
+                self.status.set_text(backend.display_text(str(error)))
+                return
+            self.result = result
+            details = "Original URL (controls shown as escapes)\n" + backend.display_text(result["original"])
+            details += "\n\n" + self.render_pairs(result["fields"])
+            self.output["URL Details"].set_text(details)
+            self.output["Findings"].set_text(self.render_pairs(result["findings"]) or "No listed structural indicators were found.")
+            self.output["Embedded URLs"].set_text(self.render_pairs(result["candidates"]) or "No supported embedded HTTP(S) targets were found. Shortened links and actual redirects cannot be resolved offline.")
+            self.status.set_text(f"{len(result['findings'])} observations · {len(result['candidates'])} embedded URLs. " + backend.display_text(result["summary"]))
+            self.copy_original.set_sensitive(True)
+            self.copy_report.set_sensitive(True)
+            self.tabs.set_current_page(0)
+
+        def on_online(self, *_):
+            self.on_inspect()
+            if self.result is None:
+                return
+            raw = self.result["original"]
+            try:
+                backend.online.network_url(raw)
+                route = backend.online.route_description(backend.online.active_mode())
+            except ValueError as error:
+                self.status.set_text(backend.display_text(str(error)))
+                return
+            generation = self.generation
+            cancel = threading.Event()
+            self.cancel_event = cancel
+            self.online_button.set_sensitive(False)
+            self.cancel_button.set_sensitive(True)
+            self.status.set_text(route + " Cancel stops the analysis.")
+            self.tabs.set_current_page(3)
+
+            def finished(pairs):
+                if self.closed or generation != self.generation or cancel.is_set():
+                    return False
+                self.cancel_event = None
+                self.cancel_button.set_sensitive(False)
+                self.online_button.set_sensitive(True)
+                self.output["Online Results"].set_text(self.render_pairs(pairs))
+                self.status.set_text("Online analysis finished. Review Online Results for responses and any failures.")
+                return False
+
+            def work():
+                try:
+                    pairs = backend.online.analyze_online(raw, cancel)
+                except backend.online.Cancelled:
+                    return
+                except Exception as error:
+                    pairs = [("Analysis failed", str(error))]
+                GLib.idle_add(finished, pairs)
+
+            threading.Thread(target=work, daemon=True).start()
+
+        def on_cancel(self, *_):
+            if self.cancel_event is not None:
+                self.cancel_event.set()
+                self.cancel_event = None
+                self.generation += 1
+                self.cancel_button.set_sensitive(False)
+                self.online_button.set_sensitive(True)
+                self.output["Online Results"].set_text("Online analysis cancelled. Requests may already have contacted the site. No complete result is available.")
+                self.status.set_text("Online analysis cancelled.")
+
+        def copy(self, text):
+            Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text, -1)
+
+        def on_copy_original(self, *_):
+            if self.result is not None:
+                self.copy(self.result["original"])
+                self.status.set_text("Original URL copied unchanged.")
+
+        def on_copy_report(self, *_):
+            if self.result is None:
+                return
+            parts = ["PH4NTXM OpSec Links", "URL structure and optional online HTTP analysis. Consult Online Results for network activity."]
+            for name, buffer in self.output.items():
+                parts.append(name + "\n" + buffer.get_text(buffer.get_start_iter(), buffer.get_end_iter(), True))
+            parts.append("Analyze Online records HTTP responses, redirects and the final response URL in Online Results.")
+            self.copy("\n\n".join(parts))
+            self.status.set_text("Inspection report copied.")
+
+        def on_clear(self, *_):
+            self.invalidate()
+            self.input.get_buffer().set_text("")
+            self.input.grab_focus()
+
+        def on_key(self, widget, event):
+            if event.state & Gdk.ModifierType.CONTROL_MASK and event.keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                self.on_inspect()
+                return True
+            return False
+
+        def on_destroy(self, *_):
+            if self.cancel_event is not None:
+                self.cancel_event.set()
+            self.closed = True
+            self.generation += 1
+            self.result = None
+            if Gtk.main_level():
+                Gtk.main_quit()
+
+    return InspectorWindow()
+
+
+def main():
+    parser = argparse.ArgumentParser(description="URL structure inspection and online HTTP analysis in the active PH4NTXM mode")
+    parser.add_argument("--check", action="store_true", help="Check application dependencies without opening a window")
+    args = parser.parse_args()
+    backend = load_backend()
+    import gi
+    gi.require_version("Gtk", "3.0")
+    from gi.repository import GLib, Gtk
+    if args.check:
+        print("Link Inspector dependencies are available.")
+        return 0
+    if not Gtk.init_check()[0]:
+        print("A graphical desktop session is required.", file=sys.stderr)
+        return 1
+    window = create_window(backend)
+    window.show_all()
+    for number in (signal.SIGINT, signal.SIGTERM):
+        GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, number, lambda: window.destroy())
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

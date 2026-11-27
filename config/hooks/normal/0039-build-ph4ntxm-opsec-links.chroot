@@ -1,0 +1,22 @@
+#!/bin/sh
+# Copyright (C) PH4NTXM
+# Licensed under the GNU General Public License v3.0.
+
+set -eu
+
+SOURCE=/usr/local/src/ph4ntxm-opsec-links
+RUNTIME=/usr/local/lib/ph4ntxm-opsec-links
+install -d -m 0755 "$RUNTIME"
+install -m 0644 "$SOURCE/inspector.py" "$SOURCE/online.py" "$RUNTIME/"
+chmod 0755 /usr/local/bin/ph4ntxm-opsec-links
+python3 -B -I "$SOURCE/tests/test-inspector.py"
+python3 -B -I "$SOURCE/tests/test-online.py"
+python3 -B -I - <<'VERIFY'
+from pathlib import Path
+for name in ("/usr/local/lib/ph4ntxm-opsec-links/inspector.py", "/usr/local/lib/ph4ntxm-opsec-links/online.py", "/usr/local/bin/ph4ntxm-opsec-links"):
+    compile(Path(name).read_text(), name, "exec")
+VERIFY
+/usr/local/bin/ph4ntxm-opsec-links --check
+desktop-file-validate /usr/share/applications/ph4ntxm-opsec-links.desktop
+update-desktop-database /usr/share/applications
+rm -rf "$SOURCE"
