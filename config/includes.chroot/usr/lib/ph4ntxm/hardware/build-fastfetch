@@ -71,7 +71,7 @@ path = Path('debian/changelog')
 entry = (
     'fastfetch (2.40.4+dfsg-1+ph4ntxm1) unstable; urgency=medium\n\n'
     '  * Read CPU frequencies from the active PH4NTXM inventory view.\n\n'
-    ' -- PH4NTXM <PH4NTXMOFFICIAL@proton.me>  '
+    ' -- PH4NTXM <contact@ph4ntxm.com>  '
     + format_datetime(datetime.now(timezone.utc))
     + '\n\n'
 )

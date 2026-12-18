@@ -170,6 +170,7 @@ Operators remain responsible for compliance with local laws.
 
 ## [ CONTACT ]
 
-Email: [ph4ntxmofficial@proton.me](mailto:ph4ntxmofficial@proton.me)  
+Contact: [contact@ph4ntxm.com](mailto:contact@ph4ntxm.com)  
+Support: [support@ph4ntxm.com](mailto:support@ph4ntxm.com)  
 PGP: ph4ntxm-public-key.asc  
 Encrypted communication is preferred.

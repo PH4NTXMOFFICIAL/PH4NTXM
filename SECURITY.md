@@ -2,7 +2,7 @@
 
 ## [ REPORTING A VULNERABILITY ]
 
-Send security reports privately to [ph4ntxmofficial@proton.me](mailto:ph4ntxmofficial@proton.me).  
+Send security reports privately to [security@ph4ntxm.com](mailto:security@ph4ntxm.com).  
 Do not publish exploit details in a public issue before coordination.
 
 Use [ph4ntxm-public-key.asc](ph4ntxm-public-key.asc) for encrypted reports. Confirm the key fingerprint through a trusted independent channel.
