@@ -1,0 +1,44 @@
+PH4NTXM Warrant Canary
+
+Issued: 2026-12-18
+Next update due: 2027-03-18
+
+Statement
+
+As of the issue date:
+
+1. I have not received any legal order requiring me to
+   introduce a backdoor into PH4NTXM or deliberately weaken
+   its security.
+
+2. I have not knowingly introduced a backdoor into PH4NTXM
+   or shared its private signing key with any third party.
+
+Scope
+
+This statement concerns PH4NTXM source code and release
+processes under my control.
+
+Update schedule
+
+This canary is personally reviewed and signed every three
+months. After the next-update date, treat this statement
+as outdated until a newly signed version is published.
+
+Freshness reference
+
+Source: BBC News
+Headline: We have never seen this many cyber-attacks.
+          This is why they're happening
+Published: 2026-12-18 00:32 UTC
+URL: https://www.bbc.com/news/articles/cm879zv1v791o
+
+Verification
+
+Public key: ph4ntxm-public-key.asc
+Primary key fingerprint:
+673E98A65A905B7237455C6A7FA9BAE506F90406
+
+Verify the detached signature:
+
+gpg --verify CANARY.txt.asc CANARY.txt
