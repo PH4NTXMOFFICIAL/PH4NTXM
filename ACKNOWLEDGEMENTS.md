@@ -46,3 +46,11 @@ A special thank you to everyone who has taken the time to test, feature or suppo
     <img src="https://img.shields.io/badge/Hacks.gr-Featured-gold" alt="Featured on Hacks.gr">
   </a>
 </p>
+
+## [ TECHSTRONG.IT - 2026-11-24 ]
+
+<p align="left">
+  <a href="https://techstrong.it/featured/theres-a-new-debian-based-linux-os-that-runs-directly-from-usb/">
+    <img src="https://img.shields.io/badge/Techstrong.it-Featured-gold" alt="Featured on Techstrong.it">
+  </a>
+</p>
