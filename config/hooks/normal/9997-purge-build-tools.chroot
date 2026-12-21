@@ -144,6 +144,13 @@ apt-mark manual \
     || true
 
 PURGE_PACKAGES="
+golang-go
+golang-src
+golang-filippo-age-dev
+golang-golang-x-crypto-dev
+golang-golang-x-sys-dev
+golang-golang-x-term-dev
+golang-golang-x-text-dev
 libpam0g-dev
 libusbguard-dev
 libqb-dev
@@ -156,8 +163,12 @@ cmake-data
 debootstrap
 "
 
+GO_TOOLCHAIN_PACKAGES=$(dpkg-query -W -f='${Package} ${db:Status-Abbrev}\n' \
+    'golang-[0-9]*-go' 'golang-[0-9]*-src' 2>/dev/null \
+    | awk '$2 == "ii" {print $1}')
+
 set --
-for package in $PURGE_PACKAGES; do
+for package in $PURGE_PACKAGES $GO_TOOLCHAIN_PACKAGES; do
     if dpkg-query -W -f='${db:Status-Abbrev}' "$package" 2>/dev/null | grep -q '^ii '; then
         set -- "$@" "$package"
     fi
